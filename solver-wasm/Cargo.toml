@@ -1,0 +1,19 @@
+[package]
+name = "mount-solver"
+version = "1.0.0"
+edition = "2021"
+description = "Exact layout solver for Survivor.io mount components, compiled to WebAssembly"
+license = "MIT"
+publish = false
+
+[lib]
+# cdylib: the .wasm module the page loads. rlib: lets `cargo test` link the unit tests.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"

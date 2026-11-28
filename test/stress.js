@@ -1,4 +1,4 @@
-const { solveAll, findHints } = require('../src/solver.js');
+const { solveAll, findHints } = require('../web/solver-fallback.js');
 let seed = 99;
 function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
 const configs = [[7,8,0.9,1.6],[9,8,0.9,1.6],[12,8,0.9,1.8],[12,8,1.5,3],[7,8,0.5,1.0,'value'],[9,8,0.6,1.4,'value'],[12,8,0.7,1.5,'value'],[20,20,0.3,0.6],[15,10,0.8,1.2],[2,2,1,2],[3,20,0.5,1]];

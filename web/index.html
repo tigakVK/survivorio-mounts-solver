@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Find the best layout for your Survivor.io mount components: the most complete rows with the highest tiers. Free, runs in your browser.">
+<title>Survivor.io Mount Components Solver</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f1220'/%3E%3Crect x='5' y='5' width='10' height='10' rx='2' fill='%23c0392b'/%3E%3Crect x='17' y='5' width='10' height='10' rx='2' fill='%23f39c12'/%3E%3Crect x='5' y='17' width='22' height='10' rx='2' fill='%239b59b6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#pieces" data-i18n="skip">Skip to your pieces</a>
+
+<header class="top">
+  <h1 data-i18n="app.title">Survivor.io Mount Components Solver</h1>
+</header>
+
+<main class="layout">
+  <section class="card board-card" aria-labelledby="board-h">
+    <h2 id="board-h" class="sr-only" data-i18n="board.title">Layout</h2>
+    <fieldset class="mounts">
+      <legend data-i18n="mount.legend">Mount</legend>
+      <div class="mount-opts" id="mount-opts"></div>
+    </fieldset>
+    <div class="custom" id="custom" hidden>
+      <label><span data-i18n="custom.w">Width</span><input id="cw" type="number" min="2" max="20" step="1" inputmode="numeric"></label>
+      <span class="times" aria-hidden="true">×</span>
+      <label><span data-i18n="custom.h">Height</span><input id="ch" type="number" min="2" max="20" step="1" inputmode="numeric"></label>
+      <span class="hint" data-i18n="custom.hint">2 to 20</span>
+      <div class="block-ctl">
+        <button type="button" class="btn" id="block-btn" aria-pressed="false" aria-controls="board" data-i18n="block.toggle">Block cells</button>
+        <button type="button" class="btn" id="unblock-btn" hidden data-i18n="block.clear">Unblock all</button>
+      </div>
+      <p class="block-hint" id="block-hint" hidden data-i18n="block.hint"></p>
+    </div>
+
+    <div class="board-wrap" id="board-wrap"><canvas id="board" role="img" aria-label="Mount board"></canvas></div>
+    <p class="hover-info" id="hover-info"></p>
+
+    <div class="result" id="result">
+      <div class="res-head">
+        <p class="res-score"><span class="res-big" id="res-big">0</span><span class="res-of" id="res-of"></span></p>
+        <fieldset class="prio">
+          <legend data-i18n="prio.legend">Optimize for</legend>
+          <label class="seg"><input type="radio" name="prio" value="rows" checked><span data-i18n="prio.rows">Most rows</span></label>
+          <label class="seg"><input type="radio" name="prio" value="value"><span data-i18n="prio.value">Highest value</span></label>
+        </fieldset>
+      </div>
+      <p class="res-status" id="res-status" tabindex="-1"></p>
+      <div class="telemetry" id="telemetry" hidden>
+        <p class="tel-line" id="tel-line"></p>
+        <button type="button" class="btn" id="stop-btn" data-i18n="tel.stop">Stop</button>
+        <p class="tel-note" id="tel-note" hidden></p>
+      </div>
+      <dl class="res-stats" id="res-stats" hidden>
+        <div><dt data-i18n="stat.value">Value</dt><dd id="st-value">0</dd></div>
+        <div><dt data-i18n="stat.active">Active pieces</dt><dd id="st-active">0</dd></div>
+        <div><dt data-i18n="stat.filler">Filler</dt><dd id="st-filler">0</dd></div>
+        <div><dt data-i18n="stat.unused">Not placed</dt><dd id="st-unused">0</dd></div>
+      </dl>
+      <div class="res-tiers" id="res-tiers" hidden></div>
+      <p class="res-hint" id="res-hint" hidden></p>
+      <div class="res-unused" id="res-unused" hidden>
+        <h3 data-i18n="res.unused_h">Not on the board</h3>
+        <div class="unused-list" id="unused-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card inv-card" id="pieces" aria-labelledby="inv-h" tabindex="-1">
+    <div class="inv-head">
+      <h2 id="inv-h" data-i18n="inv.title">Your pieces</h2>
+      <span class="inv-total" id="inv-total"></span>
+    </div>
+    <div class="inv-body">
+      <div class="inv-grid" id="inv-grid"></div>
+    </div>
+    <p class="inv-tip" data-i18n="inv.tip"></p>
+    <div class="inv-actions">
+      <button type="button" class="btn" id="undo" disabled data-i18n="btn.undo">Undo</button>
+      <button type="button" class="btn" id="share" data-i18n="btn.share">Copy link</button>
+      <button type="button" class="btn" id="save-img" data-i18n="btn.image">Save image</button>
+      <button type="button" class="btn danger" id="clear" data-i18n="btn.clear">Clear all</button>
+    </div>
+    <details class="rules">
+      <summary data-i18n="rules.title">How the score works</summary>
+      <ul>
+        <li data-i18n="rules.1"></li>
+        <li data-i18n="rules.2"></li>
+        <li data-i18n="rules.3"></li>
+        <li data-i18n="rules.4"></li>
+        <li data-i18n="rules.5"></li>
+      </ul>
+    </details>
+  </section>
+</main>
+
+<div class="mobile-bar" id="mobile-bar">
+  <span class="txt" id="mb-txt"></span>
+  <button type="button" class="btn primary" id="mb-btn" data-i18n="mb.show">Show layout</button>
+</div>
+
+<footer>
+  <span data-i18n="footer.free">Free fan-made tool · runs locally in your browser</span>
+  <span class="disclaimer" data-i18n="footer.disclaimer">Made by SupremeON. Not affiliated with Habby or the creators of Survivor.io. All trademarks belong to their respective owners.</span>
+</footer>
+
+<div class="toasts" id="toasts" role="region" aria-label="Notifications"></div>
+<div class="sr-only" aria-live="polite" id="announcer"></div>
+
+<script src="app.js" defer></script>
+</body>
+</html>

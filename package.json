@@ -1,0 +1,13 @@
+{
+  "name": "survivorio-mounts-solver",
+  "private": true,
+  "type": "commonjs",
+  "description": "Exact layout solver for Survivor.io mount components (Rust/WebAssembly + static web page)",
+  "scripts": {
+    "build": "node scripts/build-wasm.js",
+    "test": "cargo test --release --manifest-path solver-wasm/Cargo.toml && node test/parity.js",
+    "test:js": "node test/stress.js",
+    "bench": "node test/parity.js --bench",
+    "serve": "python -m http.server 8765 --bind 127.0.0.1 --directory web"
+  }
+}
