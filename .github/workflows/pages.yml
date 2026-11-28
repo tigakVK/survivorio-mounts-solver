@@ -1,0 +1,52 @@
+# Tests the solver and deploys web/ to GitHub Pages.
+# Pull requests: Rust tests, WASM build, parity check against the JS solver.
+# Pushes to main: the same, then deploy. Needs Settings > Pages > Source = GitHub Actions.
+name: Test and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Rust toolchain with the WebAssembly target
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup target add wasm32-unknown-unknown
+      - name: Rust unit tests
+        run: cargo test --release --manifest-path solver-wasm/Cargo.toml
+      - name: Build solver.wasm from source
+        run: node scripts/build-wasm.js
+      - name: Parity check against the JS solver
+        run: node test/parity.js --quick
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

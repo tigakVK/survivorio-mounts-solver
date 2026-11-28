@@ -1,7 +1,7 @@
 // Benchmark on the three real mounts, both priorities, with uniform and skewed inventories.
 // Usage: node test/bench.js [cases=120] [seed=7] [timeLimitMs=10000]
 const path = require('path');
-const { solveAll, findHints } = require(path.join(__dirname, '../src/solver.js'));
+const { solveAll, findHints } = require(path.join(__dirname, '../web/solver-fallback.js'));
 const CASES = +process.argv[2] || 120;
 let seed = +process.argv[3] || 7;
 const LIMIT = +process.argv[4] || 10000;

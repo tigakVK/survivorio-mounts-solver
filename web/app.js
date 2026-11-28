@@ -1,360 +1,3 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="dark">
-<meta name="description" content="Find the best layout for your Survivor.io mount components: the most complete rows with the highest tiers. Free, runs in your browser.">
-<title>Survivor.io Mount Components Solver</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f1220'/%3E%3Crect x='5' y='5' width='10' height='10' rx='2' fill='%23c0392b'/%3E%3Crect x='17' y='5' width='10' height='10' rx='2' fill='%23f39c12'/%3E%3Crect x='5' y='17' width='22' height='10' rx='2' fill='%239b59b6'/%3E%3C/svg%3E">
-<style>
-/*
-  Design notes (why each choice):
-  - Dark only: the piece art and the in-game mount screen are dark; a light page
-    around a dark board would fight the art.
-  - Orange accent kept from the original site: it is the tool's identity and
-    marks the one thing to look at (counts, primary state).
-  - System font: zero network, fast first paint, a utility should feel native.
-  - Motion: hover/press feedback and a progress spinner only.
-*/
-:root {
-  color-scheme: dark;
-  --bg: #0c0f1a;
-  --panel: #141827;
-  --panel-2: #1c2136;
-  --border: #2d3561;          /* decorative dividers only */
-  --edge: #6a76b8;            /* control boundaries, >= 3:1 on panel and board */
-  --text: #e8eaf2;
-  --muted: #9aa3c4;
-  --accent: #f39c12;
-  --accent-hover: #ffb340;
-  --accent-ink: #1a1a2e;
-  --ok: #58d68d;
-  --warn: #ff8a7a;
-  --board: #0a0d17;
-  --grid: #1c2136;
-  --target: 24px;
-  --gutter: clamp(12px, 3vw, 28px);
-}
-@media (pointer: coarse) { :root { --target: 44px; } }
-
-* { box-sizing: border-box; }
-[hidden] { display: none !important; }
-html { scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
-  overflow-wrap: break-word;
-  -webkit-text-size-adjust: 100%;
-}
-h1, h2, h3 { text-wrap: balance; }
-p, li { text-wrap: pretty; }
-button, input, select { font: inherit; color: inherit; }
-:where(a[href], button:not(:disabled), summary, label:has(input:not(:disabled)), select) { cursor: pointer; }
-button:disabled { cursor: not-allowed; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-.sr-only {
-  position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0;
-  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
-}
-.skip { position: absolute; left: 8px; top: -60px; background: var(--accent); color: var(--accent-ink); padding: 8px 12px; border-radius: 6px; font-weight: 700; z-index: 50; text-decoration: none; }
-.skip:focus { top: 8px; }
-
-/* ---------- Header ---------- */
-.top {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  max-width: 1440px; margin: 0 auto; padding: 14px var(--gutter);
-}
-.top h1 { margin: 0; font-size: clamp(1.05rem, 2.4vw, 1.4rem); font-weight: 650; letter-spacing: .2px; }
-
-/* ---------- Layout ---------- */
-.layout {
-  display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr);
-  max-width: 1440px; margin: 0 auto; padding: 0 var(--gutter);
-}
-@media (min-width: 1040px) {
-  .layout { grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); align-items: start; }
-}
-.card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: clamp(12px, 2vw, 20px); min-width: 0; }
-
-/* ---------- Mount picker ---------- */
-.mounts { border: 0; margin: 0 0 12px; padding: 0; min-width: 0; }
-.mounts legend { font-size: 13px; color: var(--muted); margin-bottom: 6px; padding: 0; }
-.mount-opts { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-.mount {
-  position: relative; display: flex; align-items: center; gap: 10px; min-height: 52px;
-  padding: 8px 10px; background: var(--board); border: 2px solid var(--edge); border-radius: 10px;
-  transition: border-color 120ms, background 120ms;
-}
-.mount:hover { background: #131728; border-color: var(--accent-hover); }
-.mount:has(input:checked) { border-color: var(--accent); background: #1d1a17; }
-.mount:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
-.mount input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-.m-icon { width: 34px; height: 34px; flex-shrink: 0; display: grid; place-items: center; }
-.m-icon img, .m-icon svg { width: 34px; height: 34px; object-fit: contain; display: block; }
-.m-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
-.m-name { font-weight: 600; font-size: 14px; }
-.m-dim { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-
-.custom { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: -2px 0 12px; }
-.custom label { display: flex; flex-direction: column; font-size: 13px; color: var(--muted); gap: 4px; }
-.custom input {
-  width: 84px; min-height: var(--target); padding: 6px 8px; background: var(--board);
-  border: 1.5px solid var(--edge); border-radius: 6px; color: var(--text); font-size: 15px;
-}
-.custom input:focus-visible { border-color: var(--accent); }
-.custom .times { padding-bottom: 8px; color: var(--muted); }
-.custom .hint { font-size: 12px; color: var(--muted); padding-bottom: 9px; }
-
-/* ---------- Board ---------- */
-.board-wrap { display: flex; justify-content: center; min-height: 120px; }
-#board { display: block; border-radius: 8px; touch-action: manipulation; transition: opacity 160ms; }
-#board.stale { opacity: .45; }
-.hover-info { min-height: 1.5em; margin: 8px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
-
-/* ---------- Result ---------- */
-.result { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 14px; }
-.res-head { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: flex-end; justify-content: space-between; }
-.res-score { margin: 0; display: flex; align-items: baseline; gap: 8px; }
-.res-big { font-size: clamp(2.2rem, 6vw, 3rem); font-weight: 800; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
-.res-of { font-size: 15px; color: var(--text); }
-.prio { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.prio legend { float: left; font-size: 13px; color: var(--muted); margin-right: 4px; padding: 0; }
-.seg { position: relative; display: inline-flex; align-items: center; min-height: var(--target); padding: 4px 12px; border: 1.5px solid var(--edge); border-radius: 6px; font-size: 13px; color: var(--muted); }
-.seg:hover { color: var(--text); background: var(--panel-2); }
-.seg:has(input:checked) { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 650; }
-.seg:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
-.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-
-.res-status:focus:not(:focus-visible) { outline: none; }
-.res-status { margin: 10px 0 0; font-size: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.res-status.ok { color: var(--ok); }
-.res-status.warn { color: var(--warn); }
-.res-status.muted { color: var(--muted); }
-.spinner {
-  display: inline-block; width: 14px; height: 14px; flex-shrink: 0;
-  border: 2px solid rgba(243, 156, 18, .25); border-top-color: var(--accent); border-radius: 50%;
-  animation: spin .7s linear infinite;
-}
-@keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2s; } }
-
-.btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  min-height: var(--target); padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 650;
-  border: 1.5px solid var(--edge); background: var(--panel-2); color: var(--text);
-  transition: background 120ms, border-color 120ms;
-}
-.btn:hover:not(:disabled) { background: #263055; border-color: var(--accent-hover); }
-.btn:active:not(:disabled) { transform: translateY(1px); }
-.btn:disabled { opacity: .5; }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.btn.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
-.btn.danger:hover:not(:disabled) { border-color: var(--warn); color: var(--warn); }
-
-.res-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 14px 0 0; }
-@media (max-width: 420px) { .res-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.res-stats div { background: var(--board); border-radius: 8px; padding: 8px 10px; min-width: 0; }
-.res-stats dt { font-size: 12px; color: var(--muted); }
-.res-stats dd { margin: 0; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.res-stats dd.warn { color: var(--warn); }
-.res-tiers { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; align-items: center; font-size: 13px; }
-.res-tiers .lbl { color: var(--muted); margin-right: 2px; }
-.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px 3px 4px; border-radius: 6px; background: var(--board); font-variant-numeric: tabular-nums; }
-.res-hint { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; background: #1d1a17; border: 1px solid #5c4317; font-size: 14px; }
-.res-hint.muted { background: transparent; border-color: transparent; padding: 0; color: var(--muted); }
-.res-unused h3 { font-size: 13px; color: var(--muted); font-weight: 600; margin: 14px 0 6px; }
-.unused-list { display: flex; flex-wrap: wrap; gap: 6px; }
-.unused-item { display: inline-flex; align-items: center; gap: 2px; padding: 2px 8px 2px 2px; background: var(--board); border-radius: 6px; font-size: 13px; font-variant-numeric: tabular-nums; }
-.unused-item canvas { display: block; }
-
-/* tier swatch: the piece colors with the in-game dot marker for the higher sub-tier */
-.sw { position: relative; display: inline-block; width: 18px; height: 18px; border-radius: 4px; border: 2px solid #171b30; flex-shrink: 0; }
-.sw.dots::after { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; background: var(--sw-base); transform: translate(-50%, -50%) rotate(45deg); }
-
-/* ---------- Inventory ---------- */
-.inv-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.inv-head h2 { margin: 0; font-size: 17px; font-weight: 650; }
-.inv-total { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
-.inv-body { container: inv / inline-size; margin-top: 18px; padding-right: 10px; }
-.inv-grid {
-  --cols: 7;
-  display: grid; gap: 6px;
-  grid-template-columns: 22px repeat(5, minmax(0, 84px));
-  justify-content: start;
-}
-.tier-h { display: flex; align-items: center; justify-content: center; grid-column: 1; grid-row: calc(var(--t) + 1); }
-.tier-h .name { display: none; }
-.cell { grid-row: calc(var(--t) + 1); grid-column: calc(var(--s) + 2); }
-@container inv (min-width: 480px) {
-  .inv-grid { grid-template-columns: repeat(7, minmax(0, 84px)); justify-content: start; }
-  .tier-h { grid-row: 1; grid-column: calc(var(--t) + 1); gap: 6px; justify-content: flex-start; font-size: 12px; color: var(--muted); min-width: 0; }
-  .tier-h .name { display: inline; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .cell { grid-row: calc(var(--s) + 2); grid-column: calc(var(--t) + 1); }
-}
-.cell { position: relative; min-width: 0; }
-.tile {
-  position: relative; width: 100%; aspect-ratio: 1; min-width: 0; min-height: 44px; padding: 3px;
-  background: var(--board); border: 2px solid var(--edge); border-radius: 10px;
-  display: grid; place-items: center;
-  -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none;
-  transition: border-color 100ms, background 100ms, transform 80ms;
-}
-.tile canvas { width: 100%; height: 100%; display: block; pointer-events: none; }
-.cell[data-n="0"] .tile canvas { opacity: .4; }
-.cell[data-n="0"] .tile { border-color: #3c4579; }
-.tile:hover { border-color: var(--accent-hover); background: #131728; }
-.tile:active { transform: scale(.95); }
-/* Count pill on the tile's corner: the minus sits right beside the number. */
-.badge {
-  position: absolute; top: -10px; right: -10px; z-index: 1; display: flex; height: 28px;
-  border: 2px solid var(--panel); border-radius: 14px; overflow: hidden;
-  font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums;
-}
-.cell[data-n="0"] .badge { display: none; }
-.badge .n { min-width: 24px; padding: 0 6px; background: var(--accent); color: var(--accent-ink); line-height: 24px; text-align: center; }
-.minus {
-  width: 26px; height: 24px; padding: 0; border: 0; border-right: 1px solid var(--panel);
-  background: var(--panel-2); color: var(--text); font: inherit; font-size: 15px; line-height: 24px;
-}
-.minus:hover { background: var(--warn); color: var(--accent-ink); }
-.minus:active { background: #ffb3a8; color: var(--accent-ink); }
-.minus:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
-@media (pointer: coarse) { .minus { width: 28px; } }
-.inv-tip { font-size: 12.5px; color: var(--muted); margin: 12px 0 0; }
-.inv-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-.inv-actions .danger { margin-left: auto; }
-
-.rules { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px; }
-.rules summary { font-weight: 600; min-height: var(--target); display: flex; align-items: center; }
-.rules summary:hover { color: var(--accent-hover); }
-.rules ul { margin: 6px 0 0; padding-left: 20px; color: var(--muted); font-size: 14px; }
-.rules li { margin: 6px 0; }
-.rules li b { color: var(--text); font-weight: 600; }
-
-/* ---------- Mobile summary bar ---------- */
-.mobile-bar {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
-  display: none; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 8px max(12px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
-  background: var(--panel-2); border-top: 1px solid var(--edge);
-}
-.mobile-bar .txt { font-size: 14px; display: flex; align-items: center; gap: 8px; min-width: 0; font-variant-numeric: tabular-nums; }
-.mobile-bar .txt b { color: var(--accent); font-size: 17px; }
-@media (max-width: 1039px) {
-  .mobile-bar.show { display: flex; }
-  body { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
-}
-
-/* ---------- Toasts ---------- */
-.toasts { position: fixed; z-index: 40; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 8px; width: min(440px, calc(100vw - 24px)); pointer-events: none; }
-@media (min-width: 1040px) { .toasts { bottom: 20px; } }
-.toast { pointer-events: auto; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; background: #263055; border: 1px solid var(--edge); border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); font-size: 14px; }
-.toast .msg { flex: 1; min-width: 0; }
-.toast .x { min-width: var(--target); min-height: var(--target); background: transparent; border: 0; color: var(--muted); font-size: 18px; border-radius: 6px; }
-.toast .x:hover { color: var(--text); background: rgba(255, 255, 255, .06); }
-
-footer { max-width: 1440px; margin: 28px auto 0; padding: 16px var(--gutter) 20px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12.5px; line-height: 1.7; text-align: center; }
-footer .disclaimer { display: block; margin-top: 2px; }
-</style>
-</head>
-<body>
-<a class="skip" href="#pieces" data-i18n="skip">Skip to your pieces</a>
-
-<header class="top">
-  <h1 data-i18n="app.title">Survivor.io Mount Components Solver</h1>
-</header>
-
-<main class="layout">
-  <section class="card board-card" aria-labelledby="board-h">
-    <h2 id="board-h" class="sr-only" data-i18n="board.title">Layout</h2>
-    <fieldset class="mounts">
-      <legend data-i18n="mount.legend">Mount</legend>
-      <div class="mount-opts" id="mount-opts"></div>
-    </fieldset>
-    <div class="custom" id="custom" hidden>
-      <label><span data-i18n="custom.w">Width</span><input id="cw" type="number" min="2" max="20" step="1" inputmode="numeric"></label>
-      <span class="times" aria-hidden="true">×</span>
-      <label><span data-i18n="custom.h">Height</span><input id="ch" type="number" min="2" max="20" step="1" inputmode="numeric"></label>
-      <span class="hint" data-i18n="custom.hint">2 to 20</span>
-    </div>
-
-    <div class="board-wrap" id="board-wrap"><canvas id="board" role="img" aria-label="Mount board"></canvas></div>
-    <p class="hover-info" id="hover-info"></p>
-
-    <div class="result" id="result">
-      <div class="res-head">
-        <p class="res-score"><span class="res-big" id="res-big">0</span><span class="res-of" id="res-of"></span></p>
-        <fieldset class="prio">
-          <legend data-i18n="prio.legend">Optimize for</legend>
-          <label class="seg"><input type="radio" name="prio" value="rows" checked><span data-i18n="prio.rows">Most rows</span></label>
-          <label class="seg"><input type="radio" name="prio" value="value"><span data-i18n="prio.value">Highest value</span></label>
-        </fieldset>
-      </div>
-      <p class="res-status" id="res-status" tabindex="-1"></p>
-      <dl class="res-stats" id="res-stats" hidden>
-        <div><dt data-i18n="stat.value">Value</dt><dd id="st-value">0</dd></div>
-        <div><dt data-i18n="stat.active">Active pieces</dt><dd id="st-active">0</dd></div>
-        <div><dt data-i18n="stat.filler">Filler</dt><dd id="st-filler">0</dd></div>
-        <div><dt data-i18n="stat.unused">Not placed</dt><dd id="st-unused">0</dd></div>
-      </dl>
-      <div class="res-tiers" id="res-tiers" hidden></div>
-      <p class="res-hint" id="res-hint" hidden></p>
-      <div class="res-unused" id="res-unused" hidden>
-        <h3 data-i18n="res.unused_h">Not on the board</h3>
-        <div class="unused-list" id="unused-list"></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="card inv-card" id="pieces" aria-labelledby="inv-h" tabindex="-1">
-    <div class="inv-head">
-      <h2 id="inv-h" data-i18n="inv.title">Your pieces</h2>
-      <span class="inv-total" id="inv-total"></span>
-    </div>
-    <div class="inv-body">
-      <div class="inv-grid" id="inv-grid"></div>
-    </div>
-    <p class="inv-tip" data-i18n="inv.tip"></p>
-    <div class="inv-actions">
-      <button type="button" class="btn" id="undo" disabled data-i18n="btn.undo">Undo</button>
-      <button type="button" class="btn" id="share" data-i18n="btn.share">Copy link</button>
-      <button type="button" class="btn" id="save-img" data-i18n="btn.image">Save image</button>
-      <button type="button" class="btn danger" id="clear" data-i18n="btn.clear">Clear all</button>
-    </div>
-    <details class="rules">
-      <summary data-i18n="rules.title">How the score works</summary>
-      <ul>
-        <li data-i18n="rules.1"></li>
-        <li data-i18n="rules.2"></li>
-        <li data-i18n="rules.3"></li>
-        <li data-i18n="rules.4"></li>
-        <li data-i18n="rules.5"></li>
-      </ul>
-    </details>
-  </section>
-</main>
-
-<div class="mobile-bar" id="mobile-bar">
-  <span class="txt" id="mb-txt"></span>
-  <button type="button" class="btn primary" id="mb-btn" data-i18n="mb.show">Show layout</button>
-</div>
-
-<footer>
-  <span data-i18n="footer.free">Free fan-made tool · runs locally in your browser</span>
-  <span class="disclaimer" data-i18n="footer.disclaimer">Made by SupremeON. Not affiliated with Habby or the creators of Survivor.io. All trademarks belong to their respective owners.</span>
-</footer>
-
-<div class="toasts" id="toasts" role="region" aria-label="Notifications"></div>
-<div class="sr-only" aria-live="polite" id="announcer"></div>
-
-<script type="text/plain" id="solver-src">
-/*@@SOLVER@@*/
-</script>
-<script>
 "use strict";
 (function () {
 /* ================= Data ================= */
@@ -392,6 +35,9 @@ const I18N = {
     'mount.legend': 'Mount',
     'mount.scooter': 'Electric Scooter', 'mount.hoverboard': 'Tech Hoverboard', 'mount.doomsteed': 'Doomsteed', 'mount.custom': 'Custom size',
     'custom.w': 'Width', 'custom.h': 'Height', 'custom.hint': '2 to 20',
+    'block.toggle': 'Block cells', 'block.clear': 'Unblock all',
+    'block.hint': 'Tap cells on the board to block or unblock them. Keyboard: arrow keys move, Space toggles. Blocked cells never need filling.',
+    'block.aria': 'Board editor, {w} by {h}. Cell {x}, {y} is {state}.',
     'board.title': 'Layout',
     'board.aria_empty': 'Mount board, {w} by {h} cells, empty.',
     'board.aria': 'Mount board, {w} by {h} cells. {k} of {h} rows complete, value {v}.',
@@ -409,6 +55,12 @@ const I18N = {
     'res.zero_cells': 'No row can be completed yet: a row needs {w} cells and your pieces cover {c}.',
     'res.zero_shape': 'These pieces can’t be arranged to close a row.',
     'res.error': 'The solver stopped with an error: {msg}',
+    'res.stopped_empty': 'Stopped before any layout was found.',
+    'res.again': 'Search again',
+    'tel.line': '{n} positions searched · {rate} per second · {t} of {limit} s',
+    'tel.dive': 'The exact search ran out of time; now trying random layouts.',
+    'tel.engine_js': 'Running the slower JavaScript engine because this browser blocked WebAssembly.',
+    'tel.stop': 'Stop',
     'stat.value': 'Value', 'stat.active': 'Active pieces', 'stat.filler': 'Filler', 'stat.unused': 'Not placed',
     'res.tiers': 'Active by tier',
     'res.unused_h': 'Not on the board',
@@ -465,8 +117,11 @@ const zeroCounts = () => SHAPES.map(() => TIERS.map(() => 0));
 const state = {
   counts: zeroCounts(),
   mount: 'scooter', customW: 7, customH: 8,
+  // Blocked cells on the custom board: one bit mask per row (bit x = column x).
+  blocked: Array(20).fill(0),
   priority: load(KEY_PRIO) === 'value' ? 'value' : 'rows'
 };
+let blockMode = false, blockCursor = { x: 0, y: 0 };
 const undoStack = [];
 const dims = () => {
   const m = MOUNTS.find((x) => x.id === state.mount) || MOUNTS[0];
@@ -474,7 +129,13 @@ const dims = () => {
 };
 const totalPieces = () => state.counts.reduce((a, r) => a + r.reduce((b, c) => b + c, 0), 0);
 const clampInt = (v, lo, hi, dflt) => { v = parseInt(v, 10); return Number.isInteger(v) ? Math.max(lo, Math.min(hi, v)) : dflt; };
-const stateKey = () => { const { W, H } = dims(); return W + 'x' + H + '|' + state.priority + '|' + state.counts.map((r) => r.join('.')).join('/'); };
+const blockedRows = () => {
+  const { W, H } = dims(), full = (1 << W) - 1;
+  return Array.from({ length: H }, (_, y) => (state.mount === 'custom' ? (state.blocked[y] | 0) & full : 0));
+};
+const countableRows = () => { const full = (1 << dims().W) - 1; return blockedRows().filter((m) => m !== full).length; };
+const stateKey = () => { const { W, H } = dims(); return W + 'x' + H + '|' + state.priority + '|' + state.counts.map((r) => r.join('.')).join('/') + '|' + blockedRows().join('.'); };
+const sanitizeBlocked = (arr) => Array.from({ length: 20 }, (_, y) => clampInt(arr && arr[y], 0, (1 << 20) - 1, 0));
 
 function loadSaved() {
   try {
@@ -483,6 +144,7 @@ function loadSaved() {
       if (MOUNTS.some((x) => x.id === m.id)) state.mount = m.id;
       state.customW = clampInt(m.customW, 2, 20, 7);
       state.customH = clampInt(m.customH, 2, 20, 8);
+      if (Array.isArray(m.blocked)) state.blocked = sanitizeBlocked(m.blocked);
     }
   } catch (e) { /* ignore bad data */ }
   try {
@@ -507,16 +169,21 @@ function sanitizeCounts(arr) {
 }
 function persist() {
   store(KEY_INV, { counts: state.counts });
-  store(KEY_MOUNT, { id: state.mount, customW: state.customW, customH: state.customH });
+  store(KEY_MOUNT, { id: state.mount, customW: state.customW, customH: state.customH, blocked: state.blocked });
   store(KEY_PRIO, state.priority);
   updateHash();
 }
 
-/* Shareable state in the URL hash: #m=scooter&p=<35 counts>&o=rows (&w=..&h=.. for custom) */
+/* Shareable state in the URL hash: #m=scooter&p=<35 counts>&o=rows
+   (custom boards add &w=..&h=.. and, when cells are blocked, &b=<row masks in hex>) */
 function updateHash() {
   const p = new URLSearchParams();
   p.set('m', state.mount);
-  if (state.mount === 'custom') { p.set('w', state.customW); p.set('h', state.customH); }
+  if (state.mount === 'custom') {
+    p.set('w', state.customW); p.set('h', state.customH);
+    const b = blockedRows();
+    if (b.some(Boolean)) p.set('b', b.map((m) => m.toString(16)).join('.'));
+  }
   p.set('p', state.counts.map((r) => r.join('.')).join('-'));
   p.set('o', state.priority);
   try { window.history.replaceState(null, '', '#' + p.toString()); } catch (e) { /* sandboxed */ }
@@ -528,7 +195,10 @@ function readHash() {
   const rows = p.get('p').split('-').map((r) => r.split('.'));
   state.counts = sanitizeCounts(rows);
   if (MOUNTS.some((x) => x.id === p.get('m'))) state.mount = p.get('m');
-  if (state.mount === 'custom') { state.customW = clampInt(p.get('w'), 2, 20, 7); state.customH = clampInt(p.get('h'), 2, 20, 8); }
+  if (state.mount === 'custom') {
+    state.customW = clampInt(p.get('w'), 2, 20, 7); state.customH = clampInt(p.get('h'), 2, 20, 8);
+    state.blocked = sanitizeBlocked((p.get('b') || '').split('.').map((h) => parseInt(h, 16)));
+  }
   state.priority = p.get('o') === 'value' ? 'value' : 'rows';
   return true;
 }
@@ -634,6 +304,8 @@ function buildMounts() {
 function setMount(id) {
   state.mount = id;
   $('custom').hidden = id !== 'custom';
+  if (id !== 'custom') setBlockMode(false);
+  renderBlockUi();
   hoverIdx = -1;
   persist(); layoutBoard(); scheduleSolve(0);
 }
@@ -643,6 +315,47 @@ function onCustomInput() {
   state.customW = w; state.customH = h;
   const d = $('custom-dim'); if (d) d.textContent = w + ' × ' + h;
   persist(); layoutBoard(); scheduleSolve();
+}
+function setBlockMode(on) {
+  blockMode = !!on && state.mount === 'custom';
+  boardCv.tabIndex = blockMode ? 0 : -1;
+  boardCv.classList.toggle('editing', blockMode);
+  if (blockMode) { hoverIdx = -1; boardCv.setAttribute('role', 'application'); } else boardCv.setAttribute('role', 'img');
+  renderBlockUi(); drawBoard();
+}
+function renderBlockUi() {
+  const btn = $('block-btn');
+  btn.setAttribute('aria-pressed', String(blockMode));
+  $('block-hint').hidden = !blockMode;
+  $('unblock-btn').hidden = !blockedRows().some(Boolean);
+  if (blockMode) {
+    const { x, y } = blockCursor;
+    const on = (blockedRows()[y] >> x) & 1;
+    boardCv.setAttribute('aria-label', t('block.aria', { w: dims().W, h: dims().H, x: x + 1, y: y + 1, state: on ? 'blocked' : 'open' }));
+  }
+}
+function toggleBlocked(x, y) {
+  const { W, H } = dims();
+  if (x < 0 || y < 0 || x >= W || y >= H) return;
+  state.blocked[y] = (state.blocked[y] ^ (1 << x)) & ((1 << 20) - 1);
+  hoverIdx = -1;
+  persist(); renderBlockUi(); drawBoard(); scheduleSolve();
+}
+function onBoardKey(e) {
+  if (!blockMode) return;
+  const { W, H } = dims(), c = blockCursor;
+  const moves = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  if (moves[e.key]) {
+    c.x = Math.max(0, Math.min(W - 1, c.x + moves[e.key][0]));
+    c.y = Math.max(0, Math.min(H - 1, c.y + moves[e.key][1]));
+    e.preventDefault(); renderBlockUi(); drawBoard();
+  } else if (e.key === ' ' || e.key === 'Enter') {
+    e.preventDefault(); toggleBlocked(c.x, c.y);
+  } else if (e.key === 'Escape') {
+    // Leave editing only; the page-wide Escape (stop the search) must not also fire.
+    e.preventDefault(); e.stopPropagation();
+    setBlockMode(false); $('block-btn').focus();
+  }
 }
 function onCustomCommit(e) { const el = e.target; el.value = clampInt(el.value, 2, 20, el.id === 'cw' ? state.customW : state.customH); onCustomInput(); }
 
@@ -804,6 +517,8 @@ let busy = null;      // { key, progress }
 let failure = null;   // error message
 function viewResult() {
   const { W, H } = dims();
+  // While searching, show the best layout found so far.
+  if (busy && busy.progress && busy.progress.result && busy.key === stateKey()) return busy.progress.result;
   return current && current.result && current.result.W === W && current.result.H === H ? current.result : null;
 }
 function layoutBoard() {
@@ -831,6 +546,18 @@ function drawBoard() {
   c.strokeStyle = '#1c2136'; c.lineWidth = 1;
   for (let x = 1; x < W; x++) { c.beginPath(); c.moveTo(G + x * s + 0.5, 0); c.lineTo(G + x * s + 0.5, bh); c.stroke(); }
   for (let y = 1; y < H; y++) { c.beginPath(); c.moveTo(G, y * s + 0.5); c.lineTo(G + bw, y * s + 0.5); c.stroke(); }
+  const blocked = blockedRows();
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      if (!((blocked[y] >> x) & 1)) continue;
+      const px = G + x * s, py = y * s;
+      c.fillStyle = '#05070d'; c.fillRect(px + 1, py + 1, s - 1, s - 1);
+      c.save(); c.beginPath(); c.rect(px + 1, py + 1, s - 1, s - 1); c.clip();
+      c.strokeStyle = '#3a4266'; c.lineWidth = 1.5;
+      for (let d = -s; d < s; d += Math.max(5, s / 4)) { c.beginPath(); c.moveTo(px + d, py + s); c.lineTo(px + d + s, py); c.stroke(); }
+      c.restore();
+    }
+  }
   const res = viewResult();
   if (res) {
     const full = new Set(res.rows);
@@ -853,10 +580,16 @@ function drawBoard() {
       }
     }
   }
-  boardCv.classList.toggle('stale', !!(current && current.key !== stateKey() && totalPieces() > 0));
-  boardCv.setAttribute('aria-label', res && res.k > 0
-    ? t('board.aria', { w: W, h: H, k: res.k, v: res.value })
-    : t('board.aria_empty', { w: W, h: H }));
+  if (blockMode && document.activeElement === boardCv) {
+    c.strokeStyle = '#ffffff'; c.lineWidth = 2;
+    c.strokeRect(G + blockCursor.x * s + 1.5, blockCursor.y * s + 1.5, s - 3, s - 3);
+  }
+  boardCv.classList.toggle('stale', !busy && !!(current && current.key !== stateKey() && totalPieces() > 0));
+  if (!blockMode) {
+    boardCv.setAttribute('aria-label', res && res.k > 0
+      ? t('board.aria', { w: W, h: H, k: res.k, v: res.value })
+      : t('board.aria_empty', { w: W, h: H }));
+  }
 }
 function placementAt(e) {
   const res = viewResult();
@@ -865,7 +598,12 @@ function placementAt(e) {
   const x = Math.floor((e.clientX - r.left - gutterPx) / cellPx), y = Math.floor((e.clientY - r.top) / cellPx);
   return res.placements.findIndex((p) => p.cells.some((q) => q[0] === x && q[1] === y));
 }
+function cellAt(e) {
+  const r = boardCv.getBoundingClientRect();
+  return { x: Math.floor((e.clientX - r.left - gutterPx) / cellPx), y: Math.floor((e.clientY - r.top) / cellPx) };
+}
 function setHover(i) {
+  if (blockMode) i = -1;
   if (i === hoverIdx) return;
   hoverIdx = i;
   drawBoard();
@@ -878,45 +616,86 @@ function renderHoverInfo() {
   hoverInfo.textContent = t(p.active ? 'hover.active' : 'hover.filler', { shape: shapeName(p.s), tier: tierName(p.t), v: TIERS[p.t].v });
 }
 
-/* ================= Solver plumbing ================= */
-const solverSrc = $('solver-src').textContent;
-let workerUrl = null;
-try { workerUrl = URL.createObjectURL(new Blob([solverSrc], { type: 'text/javascript' })); } catch (e) { workerUrl = null; }
-let inlineSolver = null;
-const getInline = () => inlineSolver || (inlineSolver = new Function(solverSrc + '\nreturn { solveAll: solveAll, findHints: findHints };')());
-let worker = null, solveSeq = 0, solveTimer = 0, workersOk = !!workerUrl;
+/* ================= Solver plumbing =================
+   Each solve runs in a fresh worker (worker.js). The WebAssembly engine is compiled
+   once here and handed to every worker, so starting one takes about a millisecond.
+   A running search can't read messages, so cancelling means terminating the worker;
+   replies from an older run are dropped by run number (solveSeq). */
+let worker = null, solveSeq = 0, solveTimer = 0, workersOk = typeof Worker === 'function';
+let engineName = '', stoppedKey = null;
 const INLINE_LIMIT = 2500;
 const cache = new Map();
+let modulePromise = null;
+function getModule() {
+  if (!modulePromise) {
+    modulePromise = (async () => {
+      if (typeof WebAssembly !== 'object') return null;
+      try {
+        if (WebAssembly.compileStreaming) return await WebAssembly.compileStreaming(fetch('solver.wasm'));
+      } catch (e) { /* wrong MIME type or no streaming: compile from bytes below */ }
+      try {
+        const r = await fetch('solver.wasm');
+        if (!r.ok) return null;
+        return await WebAssembly.compile(await r.arrayBuffer());
+      } catch (e) { return null; }
+    })();
+  }
+  return modulePromise;
+}
+// Main-thread fallback for pages where workers are blocked: the JS engine, short budget.
+let inlineSolver = null;
+function loadInline() {
+  if (!inlineSolver) {
+    inlineSolver = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'solver-fallback.js';
+      s.onload = () => resolve({ solveAll: window.solveAll, findHints: window.findHints });
+      s.onerror = () => reject(new Error('could not load the solver'));
+      document.head.appendChild(s);
+    });
+  }
+  return inlineSolver;
+}
 function stopWorker() { if (worker) { worker.terminate(); worker = null; } }
+function solveRequest(limit) {
+  const { W, H } = dims();
+  return { counts: state.counts.map((r) => r.slice()), W, H, priority: state.priority, timeLimit: limit, blocked: blockedRows() };
+}
+function spawnWorker(seq, onMsg, onError) {
+  const w = new Worker('worker.js');
+  w.onmessage = (e) => { if (seq === solveSeq && e.data && e.data.id === seq) onMsg(e.data); };
+  w.onerror = (e) => { e.preventDefault(); if (seq === solveSeq) onError(e.message || 'worker error'); };
+  return w;
+}
 function scheduleSolve(delay) {
   clearTimeout(solveTimer);
   solveSeq++; stopWorker();
-  if (totalPieces() > 0) { busy = busy || { key: stateKey(), progress: null }; renderResult(); drawBoard(); }
+  if (totalPieces() > 0) { busy = { key: stateKey(), progress: null, limit: DEFAULT_LIMIT, started: performance.now() }; renderResult(); drawBoard(); }
   solveTimer = setTimeout(() => startSolve(DEFAULT_LIMIT, false), delay == null ? 280 : delay);
 }
 function startSolve(limit, force) {
   clearTimeout(solveTimer);
   stopWorker();
-  failure = null;
+  failure = null; stoppedKey = null;
   const key = stateKey(), seq = ++solveSeq;
   if (totalPieces() === 0) { busy = null; current = null; renderAll(); return; }
   const hit = cache.get(key);
-  const { W, H } = dims();
-  const req = { counts: state.counts.map((r) => r.slice()), W, H, priority: state.priority, timeLimit: limit };
+  const req = solveRequest(limit);
   if (hit && !force && (hit.result.proven || hit.limit >= limit)) {
     busy = null; current = hit; renderAll();
     if (hit.hints === undefined) startHints(hit, req, seq);
     return;
   }
-  busy = { key, progress: null };
+  busy = { key, progress: null, limit, started: performance.now() };
   renderResult(); drawBoard();
   let used = limit, mine = null;
   // Rank by the priority this solve ran with; a proven result always ranks at least as high.
   const rank = (r) => (req.priority === 'value' ? [r.value, r.k] : [r.k, r.value]);
   const onMsg = (d) => {
     if (seq !== solveSeq) return;
-    if (d.type === 'progress') { busy.progress = d; renderStatus(); }
-    else if (d.type === 'result') {
+    if (d.type === 'PROGRESS') { if (busy) { busy.progress = d; renderProgress(); } }
+    else if (d.type === 'RESULT') {
+      if (d.engine) engineName = d.engine;
       const prev = cache.get(key);
       const a = rank(d.result), b = prev && rank(prev.result);
       const better = !b || a[0] > b[0] || (a[0] === b[0] && a[1] >= b[1]);
@@ -927,51 +706,93 @@ function startSolve(limit, force) {
       busy = null; hoverIdx = -1;
       renderAll();
       announce();
-    } else if (d.type === 'hints') {
+    } else if (d.type === 'HINTS') {
       if (current && current.key === key && current.result === mine) { current.hints = d.hints; renderHint(); }
       stopWorker();
-    } else if (d.type === 'error') { fail(d.message); }
+    } else if (d.type === 'ERROR') { fail(d.message); }
   };
-  try {
-    if (!workerUrl) throw new Error('no blob URL');
-    worker = new Worker(workerUrl);
-    worker.onmessage = (e) => onMsg(e.data);
-    worker.onerror = (e) => { e.preventDefault(); if (seq === solveSeq) fail(e.message || 'worker error'); };
-    worker.postMessage({ type: 'solve', req });
-  } catch (err) {
-    // Workers unavailable (sandboxed page): solve here with a short budget, no hints.
-    workersOk = false; worker = null;
-    used = Math.min(limit, INLINE_LIMIT);
-    setTimeout(() => {
-      if (seq !== solveSeq) return;
-      try {
-        const r = getInline().solveAll(Object.assign({}, req, { timeLimit: used }));
-        onMsg({ type: 'result', result: r });
-        onMsg({ type: 'hints', hints: null });
-      } catch (e2) { fail(String(e2 && e2.message || e2)); }
-    }, 20);
+  getModule().then((module) => {
+    if (seq !== solveSeq) return;
+    try {
+      if (!workersOk) throw new Error('workers unavailable');
+      worker = spawnWorker(seq, onMsg, fail);
+      worker.postMessage({ type: 'START_SOLVE', id: seq, module, req, wantHints: true });
+    } catch (err) {
+      // Workers unavailable (sandboxed page): solve here with the JS engine, short budget, no hints.
+      workersOk = false; worker = null;
+      used = Math.min(limit, INLINE_LIMIT);
+      if (req.blocked.some(Boolean)) { fail(t('tel.engine_js')); return; }
+      loadInline().then((js) => {
+        setTimeout(() => {
+          if (seq !== solveSeq) return;
+          try {
+            const r = js.solveAll(Object.assign({}, req, { timeLimit: used }));
+            engineName = 'JavaScript';
+            onMsg({ type: 'RESULT', result: r });
+            onMsg({ type: 'HINTS', hints: null });
+          } catch (e2) { fail(String((e2 && e2.message) || e2)); }
+        }, 20);
+      }, (e3) => fail(String(e3.message)));
+    }
+  });
+}
+// Stop: keep the best layout found so far (marked as not proven).
+function stopSearch() {
+  if (!busy) return;
+  const key = busy.key, p = busy.progress;
+  const elapsed = p ? p.elapsed : Math.round(performance.now() - busy.started);
+  solveSeq++; stopWorker(); clearTimeout(solveTimer);
+  busy = null; hoverIdx = -1;
+  if (p && p.result && key === stateKey()) {
+    current = { key, result: Object.assign({}, p.result, { proven: false, elapsed }), hints: null, limit: 0 };
+    cache.set(key, current);
+  } else {
+    stoppedKey = key;
   }
+  renderAll(); announce();
+  $('res-status').focus();
 }
 // Hints for a cached layout whose hint search was cut short.
 function startHints(entry, req, seq) {
   if (req.priority === 'value' || !workersOk) { entry.hints = null; renderHint(); return; }
-  try {
-    worker = new Worker(workerUrl);
-    worker.onmessage = (e) => {
-      const d = e.data;
-      if (seq !== solveSeq || !d || d.type !== 'hints') return;
-      entry.hints = d.hints;
-      if (current === entry) renderHint();
-      stopWorker();
-    };
-    worker.onerror = (e) => { e.preventDefault(); if (seq === solveSeq) { entry.hints = null; renderHint(); stopWorker(); } };
-    worker.postMessage({ type: 'hints', req, k: entry.result.k });
-  } catch (e) { entry.hints = null; renderHint(); }
+  getModule().then((module) => {
+    if (seq !== solveSeq) return;
+    try {
+      worker = spawnWorker(seq, (d) => {
+        if (d.type !== 'HINTS') return;
+        entry.hints = d.hints;
+        if (current === entry) renderHint();
+        stopWorker();
+      }, () => { entry.hints = null; renderHint(); stopWorker(); });
+      worker.postMessage({ type: 'START_HINTS', id: seq, module, req, k: entry.result.k });
+    } catch (e) { entry.hints = null; renderHint(); }
+  });
 }
 function fail(msg) { stopWorker(); busy = null; failure = msg; renderResult(); drawBoard(); }
 
 /* ================= Result rendering ================= */
 function renderAll() { layoutBoardIfNeeded(); drawBoard(); renderResult(); renderHoverInfo(); }
+// Cheap per-tick update while a search runs: board, score and telemetry only.
+function renderProgress() {
+  const res = viewResult();
+  $('res-big').textContent = res ? res.k : 0;
+  drawBoard(); renderStatus(); renderMobileBar();
+}
+const fmtCount = (n) => (n >= 1e9 ? (n / 1e9).toFixed(1) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(n));
+function renderTelemetry() {
+  const box = $('telemetry');
+  if (!busy) { box.hidden = true; return; }
+  box.hidden = false;
+  const p = busy.progress;
+  const elapsed = p ? p.elapsed : Math.round(performance.now() - busy.started);
+  $('tel-line').textContent = t('tel.line', {
+    n: fmtCount(p ? p.nodes : 0), rate: fmtCount(p ? p.nodesPerSec : 0),
+    t: (elapsed / 1000).toFixed(1), limit: Math.round(busy.limit / 1000),
+  });
+  const note = $('tel-note');
+  const msg = p && p.phase === 2 ? t('tel.dive') : engineName === 'JavaScript' ? t('tel.engine_js') : '';
+  note.textContent = msg; note.hidden = !msg;
+}
 let lastDims = '';
 function layoutBoardIfNeeded() { const { W, H } = dims(); const k = W + 'x' + H + ':' + boardWrap.clientWidth; if (k !== lastDims) { lastDims = k; layoutBoard(); } }
 function renderStatus() {
@@ -980,6 +801,7 @@ function renderStatus() {
   el.textContent = '';
   if (failure) { el.classList.add('warn'); el.textContent = t('res.error', { msg: failure }); return; }
   if (totalPieces() === 0) { el.classList.add('muted'); el.textContent = t('res.empty'); return; }
+  renderTelemetry();
   if (busy) {
     el.classList.add('muted');
     const sp = document.createElement('span'); sp.className = 'spinner'; sp.setAttribute('aria-hidden', 'true');
@@ -989,7 +811,17 @@ function renderStatus() {
     return;
   }
   const res = viewResult();
-  if (!res) return;
+  if (!res) {
+    if (stoppedKey && stoppedKey === stateKey()) {
+      el.classList.add('warn');
+      el.append(document.createTextNode(t('res.stopped_empty') + ' '));
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn'; b.textContent = t('res.again');
+      b.addEventListener('click', () => { startSolve(DEFAULT_LIMIT, true); el.focus(); });
+      el.appendChild(b);
+    }
+    return;
+  }
   if (res.k === 0) {
     el.classList.add('warn');
     el.textContent = zeroText(res);
@@ -1011,9 +843,9 @@ function zeroText(res) { return res.N * 4 < res.W ? t('res.zero_cells', { w: res
 function renderResult() {
   const { H } = dims();
   const res = viewResult();
-  const fresh = res && current.key === stateKey();
+  const fresh = !!(res && !busy && current && current.key === stateKey());
   $('res-big').textContent = res ? res.k : 0;
-  $('res-of').textContent = t('res.of', { h: H });
+  $('res-of').textContent = t('res.of', { h: countableRows() });
   renderStatus();
   const show = !!(res && res.k > 0 && fresh && !failure);
   $('res-stats').hidden = !show;
@@ -1063,7 +895,7 @@ function renderHint() {
   el.hidden = true; el.className = 'res-hint';
   if (!res || failure || busy || current.key !== stateKey()) return;
   const hints = current.hints;
-  if (res.k >= res.H) return;
+  if (res.k >= countableRows()) return;
   if (hints === undefined) { el.hidden = false; el.classList.add('muted'); el.textContent = t('hint.checking'); return; }
   if (!hints) return;
   if (hints.shapes.length === SHAPES.length) {
@@ -1091,7 +923,7 @@ function renderMobileBar() {
   txt.innerHTML = '';
   if (busy) { const sp = document.createElement('span'); sp.className = 'spinner'; sp.setAttribute('aria-hidden', 'true'); txt.appendChild(sp); }
   const span = document.createElement('span');
-  span.innerHTML = t('mb.text', { k: res ? res.k : 0, h: H, v: res ? res.value : 0 });
+  span.innerHTML = t('mb.text', { k: res ? res.k : 0, h: countableRows(), v: res ? res.value : 0 });
   txt.appendChild(span);
 }
 function announce() {
@@ -1191,6 +1023,23 @@ function init() {
   });
   boardCv.addEventListener('pointermove', (e) => setHover(placementAt(e)));
   boardCv.addEventListener('pointerdown', (e) => setHover(placementAt(e)));
+  boardCv.addEventListener('click', (e) => {
+    if (!blockMode) return;
+    const { x, y } = cellAt(e);
+    blockCursor = { x: Math.max(0, x), y: Math.max(0, y) };
+    toggleBlocked(x, y);
+  });
+  boardCv.addEventListener('keydown', onBoardKey);
+  boardCv.addEventListener('focus', () => { if (blockMode) drawBoard(); });
+  boardCv.addEventListener('blur', () => { if (blockMode) drawBoard(); });
+  $('block-btn').addEventListener('click', () => setBlockMode(!blockMode));
+  $('unblock-btn').addEventListener('click', () => {
+    state.blocked = Array(20).fill(0);
+    persist(); renderBlockUi(); drawBoard(); scheduleSolve(0);
+    $('block-btn').focus();
+  });
+  $('stop-btn').addEventListener('click', stopSearch);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && busy && !blockMode) stopSearch(); });
   boardCv.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') setHover(-1); });
 
   new ResizeObserver(() => { lastDims = ''; layoutBoardIfNeeded(); }).observe(boardWrap);
@@ -1202,6 +1051,8 @@ function init() {
     if (!readHash()) return;
     if (JSON.stringify(before) !== JSON.stringify(state.counts)) { undoStack.push(before); if (undoStack.length > 100) undoStack.shift(); }
     buildMounts();
+    if (state.mount !== 'custom') setBlockMode(false);
+    renderBlockUi();
     document.querySelector('input[name="prio"][value="' + state.priority + '"]').checked = true;
     hoverIdx = -1;
     refreshTiles(); updateTotals(); persist(); layoutBoard(); scheduleSolve(0);
@@ -1209,12 +1060,11 @@ function init() {
   });
 
   applyI18n();
+  renderBlockUi();
+  getModule(); // start compiling the engine right away
   updateHash();
   if (fromLink && !sameAsSaved) toast(t('toast.loaded'), undoStack.length ? { label: t('btn.undo'), run: undo } : null);
   startSolve(DEFAULT_LIMIT, false);
 }
 init();
 })();
-</script>
-</body>
-</html>

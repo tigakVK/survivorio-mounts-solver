@@ -1,4 +1,4 @@
-const { solveAll, findHints } = require('../src/solver.js');
+const { solveAll, findHints } = require('../web/solver-fallback.js');
 let seed = 42;
 function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
 const mounts = [[7,8],[9,8],[12,8]];

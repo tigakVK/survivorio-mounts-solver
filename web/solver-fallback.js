@@ -1,6 +1,7 @@
 "use strict";
 /*
- * Mount layout solver.
+ * Mount layout solver (JavaScript fallback, used when WebAssembly is unavailable;
+ * the main engine is solver-wasm/, compiled to solver.wasm).
  *
  * Rules: a row is complete only when every cell is filled. A piece scores its
  * tier value only when all of its cells sit in complete rows; a piece that
@@ -520,26 +521,7 @@ function findHints(req, k, emit) {
   return out;
 }
 
-if (typeof WorkerGlobalScope !== 'undefined' && typeof self !== 'undefined' && self instanceof WorkerGlobalScope) {
-  self.onmessage = function (e) {
-    var d = e.data;
-    if (!d || (d.type !== 'solve' && d.type !== 'hints')) return;
-    try {
-      var k = d.k;
-      if (d.type === 'solve') {
-        var result = solveAll(d.req, function (m) { self.postMessage(m); });
-        self.postMessage({ type: 'result', result: result });
-        k = result.k;
-      }
-      // In "Highest value" mode k can be below the most rows reachable, so a
-      // "one more row" hint would be wrong there.
-      var hints = d.req.priority === 'value' ? null : findHints(d.req, k);
-      self.postMessage({ type: 'hints', hints: hints });
-    } catch (err) {
-      self.postMessage({ type: 'error', message: String(err && err.message || err) });
-    }
-  };
-}
+// Loaded by worker.js (importScripts) or a <script> tag as globals, and by Node tests via module.exports.
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { solveAll: solveAll, findHints: findHints, PLACEMENTS: PLACEMENTS, patternsFor: patternsFor };
 }
